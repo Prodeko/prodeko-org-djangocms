@@ -1,18 +1,17 @@
-import os
 from datetime import datetime
 from io import BytesIO
 from re import match
 
 from apiclient.discovery import build
 from apiclient.http import MediaIoBaseDownload
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.files.base import ContentFile
 from django.shortcuts import redirect
 from django.utils.translation import gettext_lazy as _
-from google.oauth2 import service_account
 from PyPDF2 import PdfMerger, PdfReader
+
+from prodekoorg.google_credentials import service_account_credentials
 
 from .constants import TEAM_DRIVE_ID
 from .models import Dokumentti
@@ -25,12 +24,9 @@ def initialize_service():
         Google Drive API service object.
     """
 
-    SERVICE_ACCOUNT_FILE = os.path.join(
-        settings.BASE_DIR, "prodekoorg/service_account.json"
-    )
     SCOPES = ["https://www.googleapis.com/auth/drive"]
-    credentials = service_account.Credentials.from_service_account_file(
-        SERVICE_ACCOUNT_FILE, subject="mediakeisari@prodeko.org", scopes=SCOPES
+    credentials = service_account_credentials(
+        subject="mediakeisari@prodeko.org", scopes=SCOPES
     )
     service = build("drive", "v3", credentials=credentials)
     return service

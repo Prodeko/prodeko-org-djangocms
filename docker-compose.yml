@@ -18,7 +18,13 @@ services:
     container_name: prodeko_org
     entrypoint: /app/docker-entrypoint.sh
     command: uv run manage.py runserver 0.0.0.0:8000
-    #volumes:
+    volumes:
+      - type: bind
+        source: ./prodekoorg/settings/variables.txt
+        target: /app/prodekoorg/settings/variables.txt
+        read_only: true
+        bind:
+          create_host_path: false
     #  - .:/app:consistent
     #  - /app/tiedotteet/frontend/public/tiedotteet
     ports:
