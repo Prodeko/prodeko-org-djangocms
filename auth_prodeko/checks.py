@@ -10,8 +10,9 @@ migrate is the step that catches this.
 from django.conf import settings
 from django.core.checks import Error, Tags, register
 
-# The settings that have to hold a value for a login to work, and the
-# variables.txt keys an operator has to fill in to give them one.
+# The settings that have to hold a value for a login to work, each read from
+# the environment variable of its name, and the variables.txt keys an
+# operator has to fill in where the environment lacks them.
 REQUIRED_SETTINGS = (
     ("KEYCLOAK_ISSUER", "ISSUER"),
     ("KEYCLOAK_CLIENT_ID", "CLIENT_ID"),
@@ -57,7 +58,8 @@ def check_keycloak_configured(app_configs, **kwargs):
             "Keycloak is not configured, so nobody can sign in: "
             f"{', '.join(missing)} {'is' if len(missing) == 1 else 'are'} empty.",
             hint=(
-                "Fill in the [KEYCLOAK] section of "
+                "Set the KEYCLOAK_ environment variables, such as "
+                "KEYCLOAK_ISSUER, or fill in the [KEYCLOAK] section of "
                 "prodekoorg/settings/variables.txt. On the production host "
                 "that file is a bind mount rendered by Ansible from the "
                 "prodeko_org role in the infra-prodeko repository, so run "

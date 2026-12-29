@@ -1,6 +1,5 @@
 import datetime
 import json
-import os
 
 import stripe
 from apiclient.discovery import build
@@ -12,13 +11,13 @@ from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
-from google.oauth2 import service_account
 from googleapiclient.errors import HttpError
 from rest_framework import generics, permissions
 
 from alumnirekisteri.rekisteri.models import *
 from alumnirekisteri.rekisteri.serializers import *
 from auth_prodeko.models import User
+from prodekoorg.google_credentials import service_account_credentials
 
 stripe.api_key = settings.STRIPE_API_KEY
 endpoint_secret = settings.STRIPE_ENDPOINT_SECRET
@@ -31,14 +30,10 @@ def initialize_service():
         Google Directory API service object.
     """
 
-    SERVICE_ACCOUNT_FILE = os.path.join(
-        settings.BASE_DIR, "prodekoorg/service_account.json"
-    )
-
     SCOPES = ["https://www.googleapis.com/auth/drive"]
 
-    credentials = service_account.Credentials.from_service_account_file(
-        SERVICE_ACCOUNT_FILE, subject="mediakeisari@prodeko.org", scopes=SCOPES
+    credentials = service_account_credentials(
+        subject="mediakeisari@prodeko.org", scopes=SCOPES
     )
 
     return build("sheets", "v4", credentials=credentials)

@@ -1,7 +1,24 @@
+import socket
+
 from .base import *
+
+
+def own_address():
+    """Return the container's own IP address, in a list.
+
+    Docker and Kubernetes write it beside the hostname in /etc/hosts. The
+    list is empty on a machine that does not resolve its own name.
+    """
+    try:
+        return [socket.gethostbyname(socket.gethostname())]
+    except OSError:
+        return []
+
 
 DEBUG = False
 # 127.0.0.1 is the deploy health check: deploy.sh curls gunicorn on loopback.
+# The container's own address is the Kubernetes readiness probe: the kubelet
+# sends the pod's IP as the Host header.
 ALLOWED_HOSTS = [
     "prodeko.org",
     ".prodeko.org",
@@ -9,6 +26,7 @@ ALLOWED_HOSTS = [
     ".prodeko.fi",
     "0.0.0.0",
     "127.0.0.1",
+    *own_address(),
 ]
 
 # Caddy terminates TLS and reverse-proxies plain http to gunicorn on

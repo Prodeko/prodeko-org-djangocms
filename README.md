@@ -14,6 +14,8 @@ Prodeko.org projekti käyttää Django versiota 3.1.4
 2. Kopioi prodekoorg/settings/variables.sample.txt ja nimeä se variables.txt nimiseksi.
 3. Täytä variables.txt tiedostoon puuttuvat muuttujat (kehitysympäristössä ei tarvitse)
 
+Saman arvon voi antaa myös ympäristömuuttujana, jolloin se ohittaa tiedoston arvon. Muuttujien nimet ovat `prodekoorg/settings/base.py`:n `setting`-kutsuissa. Lisäksi `REDIS_URL` on Redisin osoite ja `GOOGLE_SERVICE_ACCOUNT_JSON` tiedoston `prodekoorg/service_account.json` sisältö. Jos pakollista arvoa ei löydy kummastakaan paikasta, sovellus ei käynnisty ja virheilmoitus nimeää puuttuvan muuttujan.
+
 Kehitysympäristöä varten tarvitset kirjastot `postgresql-devel` ja `uv`, jotka voi asentaa Ubuntulla (Debianilla) ja WSL:lla komennolla
 
 ```shell

@@ -5,9 +5,11 @@ Author: Webbitiimi
 """
 
 import configparser
+import json
 import os
 
 from django.contrib.messages import constants as messages
+from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 
@@ -21,37 +23,78 @@ SITE_ID = 1
 config = configparser.ConfigParser(interpolation=None)
 config.read(os.path.join(BASE_DIR, "prodekoorg/settings/variables.txt"))
 
+
+def setting(variable, section, key, default=None):
+    """Return an environment variable, or else a key of variables.txt.
+
+    Without a default, a setting that neither of them holds stops the start.
+    """
+    value = os.environ.get(variable)
+    if value is None:
+        value = config.get(section, key, fallback=default)
+    if value is None:
+        raise ImproperlyConfigured(
+            f"The environment variable {variable} is not set, and variables.txt "
+            f"has no {key} in its [{section}] section."
+        )
+    return value
+
+
 # SECURITY WARNING: keep the secret keys used in production secret!
-# Use configparser to read environment variables from variables.txt file
-SECRET_KEY = config["DJANGO"]["SECRET"]
-DB_HOST = config["DB"]["HOST"]
-DB_PORT = config["DB"]["PORT"]
-DB_NAME_DEFAULT = config["DB"]["NAME_DEFAULT"]
-DB_USER = config["DB"]["USER"]
-DB_PSWD = config["DB"]["PASSWORD"]
-DEV_EMAIL = config["EMAIL"]["DEV_EMAIL"]
-STORAGE_KEY = config["STORAGE"]["KEY"]
-SENTRY_DSN = config["SENTRY"]["DSN"]
-SENTRY_ENV = config["SENTRY"]["ENV"]
-MAILCHIMP_API_KEY = config["MAILCHIMP"]["MAILCHIMP_API_KEY"]
-MAILCHIMP_LIST_ID = config["MAILCHIMP"]["MAILCHIMP_LIST_ID"]
-STRIPE_API_KEY = config["STRIPE"]["STRIPE_API_KEY"]
-STRIPE_PAYMENT_LINK_ID = config["STRIPE"]["STRIPE_PAYMENT_LINK_ID"]
-STRIPE_ENDPOINT_SECRET = config["STRIPE"]["STRIPE_ENDPOINT_SECRET"]
-STRIPE_APPLICATION_ENDPOINT_SECRET = config["STRIPE"][
-    "STRIPE_APPLICATION_ENDPOINT_SECRET"
-]
+SECRET_KEY = setting("DJANGO_SECRET", "DJANGO", "SECRET")
+DB_HOST = setting("DB_HOST", "DB", "HOST")
+DB_PORT = setting("DB_PORT", "DB", "PORT")
+DB_NAME_DEFAULT = setting("DB_NAME_DEFAULT", "DB", "NAME_DEFAULT")
+DB_USER = setting("DB_USER", "DB", "USER")
+DB_PSWD = setting("DB_PASSWORD", "DB", "PASSWORD")
+DEV_EMAIL = setting("EMAIL_DEV_EMAIL", "EMAIL", "DEV_EMAIL")
+STORAGE_KEY = setting("STORAGE_KEY", "STORAGE", "KEY")
+SENTRY_DSN = setting("SENTRY_DSN", "SENTRY", "DSN")
+SENTRY_ENV = setting("SENTRY_ENV", "SENTRY", "ENV")
+STRIPE_API_KEY = setting("STRIPE_API_KEY", "STRIPE", "STRIPE_API_KEY")
+STRIPE_PAYMENT_LINK_ID = setting(
+    "STRIPE_PAYMENT_LINK_ID", "STRIPE", "STRIPE_PAYMENT_LINK_ID"
+)
+STRIPE_ENDPOINT_SECRET = setting(
+    "STRIPE_ENDPOINT_SECRET", "STRIPE", "STRIPE_ENDPOINT_SECRET"
+)
+
+# Optional, because no code uses these three.
+MAILCHIMP_API_KEY = setting(
+    "MAILCHIMP_API_KEY", "MAILCHIMP", "MAILCHIMP_API_KEY", default=""
+)
+MAILCHIMP_LIST_ID = setting(
+    "MAILCHIMP_LIST_ID", "MAILCHIMP", "MAILCHIMP_LIST_ID", default=""
+)
+STRIPE_APPLICATION_ENDPOINT_SECRET = setting(
+    "STRIPE_APPLICATION_ENDPOINT_SECRET",
+    "STRIPE",
+    "STRIPE_APPLICATION_ENDPOINT_SECRET",
+    default="",
+)
+
+# Parsed here so that a malformed value stops the start, not the first call to
+# Google. Without it, prodekoorg/service_account.json is read on each call. The
+# name holds KEY because Django masks such settings in the error reports it
+# mails.
+GOOGLE_SERVICE_ACCOUNT_KEY = json.loads(
+    os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON", "null")
+)
 
 # Keycloak SSO. Read with fallbacks rather than required, so that a host
 # where Ansible has not yet rendered the section still imports settings:
-# every manage.py command would otherwise die of a KeyError here, and the
-# deploy's own collectstatic and migrate steps with them. What an empty
-# value means for a production site is auth_prodeko.checks's business,
-# and it names the missing keys.
-KEYCLOAK_ISSUER = config.get("KEYCLOAK", "ISSUER", fallback="")
-KEYCLOAK_CLIENT_ID = config.get("KEYCLOAK", "CLIENT_ID", fallback="")
-KEYCLOAK_CLIENT_SECRET = config.get("KEYCLOAK", "CLIENT_SECRET", fallback="")
-KEYCLOAK_BREAK_GLASS_EMAIL = config.get("KEYCLOAK", "BREAK_GLASS_EMAIL", fallback="")
+# every manage.py command would otherwise fail here, and the deploy's own
+# collectstatic and migrate steps with them. What an empty value means for
+# a production site is auth_prodeko.checks's business, and it names the
+# missing keys.
+KEYCLOAK_ISSUER = setting("KEYCLOAK_ISSUER", "KEYCLOAK", "ISSUER", default="")
+KEYCLOAK_CLIENT_ID = setting("KEYCLOAK_CLIENT_ID", "KEYCLOAK", "CLIENT_ID", default="")
+KEYCLOAK_CLIENT_SECRET = setting(
+    "KEYCLOAK_CLIENT_SECRET", "KEYCLOAK", "CLIENT_SECRET", default=""
+)
+KEYCLOAK_BREAK_GLASS_EMAIL = setting(
+    "KEYCLOAK_BREAK_GLASS_EMAIL", "KEYCLOAK", "BREAK_GLASS_EMAIL", default=""
+)
 
 # Realm roles. Either of the first two grants access to the site at all;
 # the other two grant Django's is_staff and is_superuser, and are
@@ -85,7 +128,7 @@ AUTH_PASSWORD_VALIDATORS = [
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": "redis://prodeko_org_redis:6379",
+        "LOCATION": os.environ.get("REDIS_URL", "redis://prodeko_org_redis:6379"),
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
         },
@@ -412,9 +455,9 @@ MESSAGE_TAGS = {messages.ERROR: "danger"}
 # Email config. See documentation/app_membership.md
 # on more details about how email sending works through G Suite.
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = config["EMAIL"]["HOST"]
-EMAIL_HOST_USER = config["EMAIL"]["USER"]
-EMAIL_HOST_PASSWORD = config["EMAIL"]["PASSWORD"]
+EMAIL_HOST = setting("EMAIL_HOST", "EMAIL", "HOST")
+EMAIL_HOST_USER = setting("EMAIL_USER", "EMAIL", "USER")
+EMAIL_HOST_PASSWORD = setting("EMAIL_PASSWORD", "EMAIL", "PASSWORD")
 DEFAULT_FROM_EMAIL = "no-reply@prodeko.org"
 SERVER_EMAIL = "no-reply@prodeko.org"
 EMAIL_PORT = 587
