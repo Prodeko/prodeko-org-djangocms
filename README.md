@@ -85,6 +85,8 @@ Kun masteriin pusketaan tai mergetään, repoon määritetty Github Actions pipe
 
 Jo buildatun imagen saa deployattua uudelleen (esim. rollback) ajamalla [infrastructure repon](https://github.com/Prodeko/infrastructure) `Redeploy`-workflown manuaalisesti GitHub Actionsista antamalla deployattavan imagen SHA:n parametrina.
 
+Kubernetes-klusteriin sivusto julkaistaan käsin ajamalla GitHub Actionsista `Release to the cluster` -workflow masterista. Se buildaa imagen ja julkaisee sen appina `prodeko-org` klusteriin, jonka [infrastructure repo](https://github.com/Prodeko/infrastructure) kuvaa. Repomuuttujassa `CLUSTER_RELEASE_CLIENT_ID` on client ID, jonka infrastructure repossa tulostaa `tofu -chdir=tofu/apps output releases`.
+
 ### Testaus
 
 Windowsilla on suositeltavaa ajaa kaikki tämänkin osion komennot WSL:n sisällä.
